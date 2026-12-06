@@ -1,6 +1,34 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createInputGate } from "../js/input.js";
+import { createInputGate, isHeldActivation } from "../js/input.js";
+
+const button = { tagName: "BUTTON" };
+
+test("a held Enter on a button counts as a held activation", () => {
+  assert.equal(
+    isHeldActivation({ key: "Enter", repeat: true, target: button }),
+    true,
+  );
+});
+
+test("the first Enter press and held keys elsewhere don't", () => {
+  assert.equal(
+    isHeldActivation({ key: "Enter", repeat: false, target: button }),
+    false,
+  );
+  assert.equal(
+    isHeldActivation({ key: "a", repeat: true, target: button }),
+    false,
+  );
+  assert.equal(
+    isHeldActivation({
+      key: "Enter",
+      repeat: true,
+      target: { tagName: "BODY" },
+    }),
+    false,
+  );
+});
 
 test("the gate lets the first move through and blocks one right after", () => {
   let now = 1000;

@@ -3,6 +3,7 @@
 
 import { sceneArt } from "./art.js";
 import { getScene, isEnding, choiceStatus, inventoryList } from "./engine.js";
+import { isHeldActivation } from "./input.js";
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -312,6 +313,10 @@ export function render(root, story, state, handlers, view) {
 // Number keys 1-9 press the matching enabled choice button.
 export function bindKeys(root) {
   document.addEventListener("keydown", (event) => {
+    if (isHeldActivation(event)) {
+      event.preventDefault();
+      return;
+    }
     if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
     if (!/^[1-9]$/.test(event.key)) return;
     const button = root.querySelector(

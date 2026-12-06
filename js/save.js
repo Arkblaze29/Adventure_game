@@ -2,6 +2,23 @@
 
 export const SAVE_KEY = "adventure-save-v1";
 
+// Returns the browser's localStorage, or an in-memory stand-in when the
+// browser blocks it (reading `localStorage` can throw), so the game still runs.
+export function getStorage(win) {
+  try {
+    const storage = win.localStorage;
+    if (storage) return storage;
+  } catch {
+    // Blocked by privacy settings: fall through to memory.
+  }
+  const memory = new Map();
+  return {
+    getItem: (k) => (memory.has(k) ? memory.get(k) : null),
+    setItem: (k, v) => memory.set(k, String(v)),
+    removeItem: (k) => memory.delete(k),
+  };
+}
+
 export function serialize(state) {
   return JSON.stringify(state);
 }

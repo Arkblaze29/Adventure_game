@@ -10,17 +10,17 @@ import {
   getScene,
   isEnding,
 } from "./engine.js";
-import { loadGame, saveGame, clearSave } from "./save.js";
+import { loadGame, saveGame, clearSave, getStorage } from "./save.js";
 import { render, bindKeys } from "./ui.js";
 import { createInputGate } from "./input.js";
 
 const root = document.getElementById("game");
-const storage = window.localStorage;
+const storage = getStorage(window);
 
 const view = { screen: "title", hasSave: false, bagOpen: false };
 let state = null;
 
-function commit(next, { keepBag = false } = {}) {
+function commit(next, { keepBag = false, focus = null } = {}) {
   const sceneChanged = !state || next.sceneId !== state.sceneId;
   state = next;
   if (!keepBag || sceneChanged) view.bagOpen = false;
@@ -31,7 +31,7 @@ function commit(next, { keepBag = false } = {}) {
     saveGame(storage, state);
     view.hasSave = true;
   }
-  draw();
+  draw(view.bagOpen ? focus : null);
 }
 
 const handlers = {
@@ -61,14 +61,15 @@ const handlers = {
   onCombat(actionName, itemId) {
     commit(combatAction(story, state, actionName, Math.random, itemId), {
       keepBag: actionName === "item",
+      focus: actionName === "item" ? BAG_TOGGLE : null,
     });
   },
   onUseItem(itemId) {
-    commit(useItem(story, state, itemId), { keepBag: true });
+    commit(useItem(story, state, itemId), { keepBag: true, focus: BAG_TOGGLE });
   },
   onToggleBag() {
     view.bagOpen = !view.bagOpen;
-    draw();
+    draw(BAG_TOGGLE);
   },
 };
 
@@ -84,8 +85,17 @@ for (const name of Object.keys(handlers)) {
   };
 }
 
-function draw() {
+// After a bag action, keep focus on the bag button so the next Enter doesn't
+// land on a story choice.
+const BAG_TOGGLE = ".bag-toggle";
+
+function draw(focusSelector = null) {
   render(root, story, state, handlers, view);
+  const kept = focusSelector && root.querySelector(focusSelector);
+  if (kept) {
+    kept.focus({ preventScroll: true });
+    return;
+  }
   const focusTarget = root.querySelector("button.choice:not(:disabled)");
   if (focusTarget && document.activeElement === document.body)
     focusTarget.focus({ preventScroll: true });

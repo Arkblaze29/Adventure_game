@@ -8,6 +8,7 @@ import {
   saveGame,
   loadGame,
   clearSave,
+  getStorage,
 } from "../js/save.js";
 import { testStory as story } from "./fixtures.js";
 
@@ -32,6 +33,24 @@ const midFight = () =>
     "attack",
     () => 0.5,
   );
+
+test("getStorage returns the browser's storage when it's available", () => {
+  const storage = fakeStorage();
+  assert.equal(getStorage({ localStorage: storage }), storage);
+});
+
+test("getStorage falls back to memory when storage is blocked", () => {
+  const blocked = {
+    get localStorage() {
+      throw new Error("SecurityError");
+    },
+  };
+  const storage = getStorage(blocked);
+  storage.setItem(SAVE_KEY, "x");
+  assert.equal(storage.getItem(SAVE_KEY), "x");
+  storage.removeItem(SAVE_KEY);
+  assert.equal(storage.getItem(SAVE_KEY), null);
+});
 
 test("the save key is versioned", () => {
   assert.equal(SAVE_KEY, "adventure-save-v1");
