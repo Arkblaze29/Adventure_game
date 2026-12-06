@@ -39,6 +39,8 @@ export function deserialize(story, text) {
   if (typeof s.health !== "number" || typeof s.maxHealth !== "number") {
     return null;
   }
+  // Only the death scene can be at 0 health; elsewhere the save is broken.
+  if (s.health <= 0 && s.sceneId !== story.deathScene) return null;
   if (typeof s.level !== "number") return null;
   if (!s.inventory || typeof s.inventory !== "object") return null;
   if (!s.equipped || !s.flags) return null;

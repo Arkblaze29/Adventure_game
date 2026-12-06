@@ -33,14 +33,14 @@ npx prettier --write .                          # format
 
 ### How it fits together
 
-| File                     | What it does                                                       |
-| ------------------------ | ------------------------------------------------------------------ |
-| `js/data/story.js`       | All the content: scenes, choices, items and enemies, as plain data |
-| `js/engine.js`           | The game rules: moving between scenes, effects, combat, items      |
-| `js/save.js`             | Saving and loading progress in the browser                         |
-| `js/art.js`              | Draws each scene's illustration as SVG                             |
-| `js/ui.js`, `js/main.js` | Draws the page and connects buttons and keys to the engine         |
-| `serve.js`               | The small local server behind `npm start`                          |
+| File                         | What it does                                                                       |
+| ---------------------------- | ---------------------------------------------------------------------------------- |
+| `js/data/story.js`           | All the content: scenes, choices, items and enemies, as plain data                 |
+| `js/engine.js`               | The game rules: moving between scenes, effects, combat, items                      |
+| `js/save.js`                 | Saving and loading progress in the browser                                         |
+| `js/art.js`                  | Draws each scene's illustration as SVG                                             |
+| `js/ui.js`, `js/main.js`     | Draws the page and connects buttons and keys to the engine                         |
+| `serve.js`, `serve-paths.js` | The small local server behind `npm start`, and the rules for which files it serves |
 
 To add or change a scene, item or enemy, edit `js/data/story.js` only. The tests in `test/story.test.js` check that every choice leads to a real scene, that every scene can be reached, and that the game stays winnable, but not trivially. Run `npm test` after any story change.
 

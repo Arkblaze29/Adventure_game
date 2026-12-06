@@ -103,6 +103,15 @@ test("a non-number health loads as null", () => {
   assert.equal(deserialize(story, text), null);
 });
 
+test("a save with no health left loads as null outside the death scene", () => {
+  for (const health of [0, -5]) {
+    const text = serialize({ ...createState(story), health });
+    assert.equal(deserialize(story, text), null, `health ${health}`);
+  }
+  const dead = { ...createState(story), sceneId: story.deathScene, health: 0 };
+  assert.notEqual(deserialize(story, serialize(dead)), null);
+});
+
 test("a save from when level-ups raised max health loads capped at 100", () => {
   const old = { ...createState(story), level: 3, maxHealth: 140, health: 130 };
   const s = deserialize(story, serialize(old));

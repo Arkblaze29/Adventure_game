@@ -4,24 +4,16 @@
 import { createServer } from "node:http";
 import { readFile, realpath } from "node:fs/promises";
 import { realpathSync } from "node:fs";
-import { extname, join, relative, resolve, sep } from "node:path";
+import { join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isServable, contentType } from "./serve-paths.js";
 
-const root = realpathSync(
+// .native expands Windows short names (ADVENT~1) the same way realpath()
+// below does, so the two paths can be compared.
+const root = realpathSync.native(
   resolve(fileURLToPath(new URL(".", import.meta.url))),
 );
 const port = Number(process.env.PORT) || 8080;
-
-const types = {
-  ".html": "text/html; charset=utf-8",
-  ".js": "text/javascript; charset=utf-8",
-  ".css": "text/css; charset=utf-8",
-  ".svg": "image/svg+xml",
-  ".png": "image/png",
-  ".jpg": "image/jpeg",
-  ".webp": "image/webp",
-  ".json": "application/json",
-};
 
 createServer(async (req, res) => {
   let path;
@@ -46,18 +38,12 @@ createServer(async (req, res) => {
     // Check the real path too: on Windows a short name such as GIT~1 opens
     // .git without any segment of the request starting with a dot.
     const real = await realpath(file);
-    if (
-      relative(root, real)
-        .split(sep)
-        .some((part) => part.startsWith("."))
-    ) {
+    if (!isServable(root, real)) {
       res.writeHead(404).end("Not found");
       return;
     }
     const body = await readFile(real);
-    res.writeHead(200, {
-      "Content-Type": types[extname(file)] ?? "application/octet-stream",
-    });
+    res.writeHead(200, { "Content-Type": contentType(real) });
     res.end(body);
   } catch {
     res.writeHead(404).end("Not found");
