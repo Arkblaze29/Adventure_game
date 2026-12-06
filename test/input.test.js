@@ -1,6 +1,72 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { createInputGate, isHeldActivation } from "../js/input.js";
+import {
+  createInputGate,
+  isHeldActivation,
+  gateHandlers,
+  focusPlan,
+  choiceKey,
+} from "../js/input.js";
+
+function openGate() {
+  return { tryPass: () => true };
+}
+function shutGate() {
+  return { tryPass: () => false };
+}
+
+test("gated handlers run when the gate passes", () => {
+  const calls = [];
+  const h = gateHandlers({ onChoose: (i) => calls.push(i) }, openGate(), () =>
+    calls.push("blocked"),
+  );
+  h.onChoose(2);
+  assert.deepEqual(calls, [2]);
+});
+
+test("a blocked move calls onBlocked instead of the handler", () => {
+  const calls = [];
+  const h = gateHandlers(
+    { onChoose: () => calls.push("move") },
+    shutGate(),
+    () => calls.push("blocked"),
+  );
+  h.onChoose(0);
+  assert.deepEqual(calls, ["blocked"]);
+});
+
+test("ungated handlers like the bag toggle always run", () => {
+  const calls = [];
+  const h = gateHandlers(
+    { onToggleBag: () => calls.push("bag") },
+    shutGate(),
+    () => calls.push("blocked"),
+    ["onToggleBag"],
+  );
+  h.onToggleBag();
+  assert.deepEqual(calls, ["bag"]);
+});
+
+test("focus goes to the requested element when it exists", () => {
+  assert.equal(focusPlan(".bag-toggle", true, true), "requested");
+  assert.equal(focusPlan(".bag-toggle", true, false), "requested");
+});
+
+test("focus falls back to the first choice only when nothing is focused", () => {
+  assert.equal(focusPlan(".bag-toggle", false, true), "first-choice");
+  assert.equal(focusPlan(null, false, true), "first-choice");
+  assert.equal(focusPlan(null, false, false), "none");
+});
+
+test("number keys map to choices, other keys and modifiers don't", () => {
+  assert.equal(choiceKey({ key: "3" }), "3");
+  assert.equal(choiceKey({ key: "0" }), null);
+  assert.equal(choiceKey({ key: "a" }), null);
+  assert.equal(choiceKey({ key: "1", repeat: true }), null);
+  assert.equal(choiceKey({ key: "1", ctrlKey: true }), null);
+  assert.equal(choiceKey({ key: "1", altKey: true }), null);
+  assert.equal(choiceKey({ key: "1", metaKey: true }), null);
+});
 
 const button = { tagName: "BUTTON" };
 

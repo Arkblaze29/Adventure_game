@@ -39,12 +39,12 @@ test("large damage clamps health to 0 and sends to the death scene", () => {
   assert.equal(s.sceneId, "dead");
 });
 
-test("levelUp adds a level, 20 max health and 20 health", () => {
+test("levelUp adds a level but no health", () => {
   const s = { ...createState(story), health: 50 };
   const next = applyEffects(story, s, { levelUp: true });
   assert.equal(next.level, 2);
-  assert.equal(next.maxHealth, 120);
-  assert.equal(next.health, 70);
+  assert.equal(next.maxHealth, 100);
+  assert.equal(next.health, 50);
 });
 
 test("an onEnter effect that drops health to exactly 0 leads to death", () => {

@@ -5,11 +5,14 @@ export function roll(rng, min, max) {
   return min + Math.floor(rng() * (max - min + 1));
 }
 
+// Max health never grows: level-ups add no health (see applyEffects).
+export const MAX_HEALTH = 100;
+
 export function createState(story) {
   const state = {
     sceneId: null,
-    health: 100,
-    maxHealth: 100,
+    health: MAX_HEALTH,
+    maxHealth: MAX_HEALTH,
     level: 1,
     inventory: {},
     equipped: { weapon: null },
@@ -72,11 +75,9 @@ function die(story, s) {
 export function applyEffects(story, state, effects) {
   const s = structuredClone(state);
   if (!effects) return s;
-  if (effects.levelUp) {
-    s.level += 1;
-    s.maxHealth += 20;
-    s.health += 20;
-  }
+  // A level-up is a marker of progress only. It adds no health or damage, so
+  // fighting everything stays an uncertain win against the demon king.
+  if (effects.levelUp) s.level += 1;
   if (typeof effects.health === "number") s.health += effects.health;
   s.health = Math.max(0, Math.min(s.maxHealth, s.health));
   if (effects.item) addItem(story, s, effects.item);
@@ -111,7 +112,7 @@ export function startCombat(story, state, { enemy, win, lose, flee }) {
 
 export function heroDamage(story, state, rng) {
   const weapon = story.items[state.equipped.weapon];
-  return roll(rng, 1, 20) + 3 * (state.level - 1) + (weapon?.bonus ?? 0);
+  return roll(rng, 1, 20) + (weapon?.bonus ?? 0);
 }
 
 function winCombat(story, s, enemy) {
@@ -131,7 +132,7 @@ function enemyTurn(story, s, enemy, rng, halve, logStart) {
   if (halve) dmg = Math.ceil(dmg / 2);
   s.health = Math.max(0, s.health - dmg);
   s.combat.log.push(
-    `${logStart}The ${enemy.name.toLowerCase()} deals ${dmg} damage.`,
+    `${logStart}The ${enemy.name.toLowerCase()} ${enemy.plural ? "deal" : "deals"} ${dmg} damage.`,
   );
   if (s.health <= 0) {
     const { lose } = s.combat;

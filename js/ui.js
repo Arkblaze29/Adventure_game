@@ -3,7 +3,7 @@
 
 import { sceneArt } from "./art.js";
 import { getScene, isEnding, choiceStatus, inventoryList } from "./engine.js";
-import { isHeldActivation } from "./input.js";
+import { isHeldActivation, choiceKey } from "./input.js";
 
 function el(tag, attrs = {}, ...children) {
   const node = document.createElement(tag);
@@ -255,7 +255,7 @@ function bagToggle(root, view, handlers, label = "Bag") {
     {
       class: "bag-toggle",
       "aria-expanded": String(view.bagOpen),
-      "aria-controls": "bag",
+      "aria-controls": view.bagOpen ? "bag" : null,
       onclick: handlers.onToggleBag,
     },
     view.bagOpen ? "Close bag" : label,
@@ -317,10 +317,10 @@ export function bindKeys(root) {
       event.preventDefault();
       return;
     }
-    if (event.repeat || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (!/^[1-9]$/.test(event.key)) return;
+    const key = choiceKey(event);
+    if (!key) return;
     const button = root.querySelector(
-      `button.choice[data-key="${event.key}"]:not(:disabled)`,
+      `button.choice[data-key="${key}"]:not(:disabled)`,
     );
     if (button) {
       event.preventDefault();

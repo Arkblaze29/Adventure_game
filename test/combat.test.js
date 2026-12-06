@@ -19,14 +19,14 @@ const seq =
 
 const RAT = { enemy: "rat", win: "room", lose: "dead", flee: "start" };
 
-test("hero damage is 1-20 plus 3 per level above 1 plus weapon bonus", () => {
+test("hero damage is 1-20 plus weapon bonus, with no level bonus", () => {
   const s = createState(story);
   assert.equal(heroDamage(story, s, fixed(0.999)), 20);
   assert.equal(heroDamage(story, s, fixed(0)), 1);
   const lv3 = applyEffects(story, applyEffects(story, s, { levelUp: true }), {
     levelUp: true,
   });
-  assert.equal(heroDamage(story, lv3, fixed(0.999)), 26);
+  assert.equal(heroDamage(story, lv3, fixed(0.999)), 20);
   const armed = applyEffects(story, s, { item: "sword" });
   assert.equal(heroDamage(story, armed, fixed(0.999)), 25);
 });
@@ -70,7 +70,7 @@ test("winning levels up, gives loot, ends combat and goes to win scene", () => {
   assert.equal(next.sceneId, "room");
   assert.equal(next.level, 2);
   assert.equal(next.inventory.potion, 1);
-  assert.equal(next.health, 120);
+  assert.equal(next.health, 100);
 });
 
 test("the enemy does not strike back after it is defeated", () => {

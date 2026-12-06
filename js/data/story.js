@@ -50,6 +50,7 @@ export const story = {
     },
     bandits: {
       name: "Bandits",
+      plural: true,
       health: 50,
       damage: [2, 8],
       art: "bandits",
@@ -189,7 +190,7 @@ export const story = {
     },
     bandits_won: {
       art: "mountain",
-      text: "You fight the bandits and win! You leveled up!",
+      text: "You fight the bandits and win! You leveled up! One of them dropped a red potion.",
       choices: [{ label: "Keep climbing", goto: "gate" }],
     },
     bandits_sneaked: {
@@ -218,7 +219,7 @@ export const story = {
     },
     guard_won: {
       art: "gate",
-      text: "You fight the guard and win! You leveled up!",
+      text: "You fight the guard and win! You leveled up! On his belt you find a red potion.",
       choices: [{ label: "Enter the castle", goto: "throne" }],
     },
     guard_sneaked: {

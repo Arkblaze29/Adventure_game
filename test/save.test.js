@@ -103,6 +103,14 @@ test("a non-number health loads as null", () => {
   assert.equal(deserialize(story, text), null);
 });
 
+test("a save from when level-ups raised max health loads capped at 100", () => {
+  const old = { ...createState(story), level: 3, maxHealth: 140, health: 130 };
+  const s = deserialize(story, serialize(old));
+  assert.equal(s.maxHealth, 100);
+  assert.equal(s.health, 100);
+  assert.equal(s.level, 3);
+});
+
 test("saveGame then loadGame restores the state", () => {
   const storage = fakeStorage();
   const s = midFight();

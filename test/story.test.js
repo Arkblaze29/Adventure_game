@@ -5,6 +5,7 @@ import {
   createState,
   choose,
   combatAction,
+  startCombat,
   getScene,
   isEnding,
 } from "../js/engine.js";
@@ -52,7 +53,7 @@ test("every referenced item and enemy exists", () => {
     }
   }
   for (const [id, enemy] of Object.entries(story.enemies)) {
-    for (const itemId of enemy.loot) {
+    for (const itemId of enemy.loot ?? []) {
       assert.ok(story.items[itemId], `${id}: loot ${itemId}`);
     }
   }
@@ -96,6 +97,30 @@ test("every scene can be reached from the start", () => {
     sceneIds.filter((id) => !seen.has(id)),
     [],
   );
+});
+
+test("a plural enemy's log line uses 'deal'", () => {
+  let s = startCombat(story, createState(story), {
+    enemy: "bandits",
+    win: "bandits_won",
+    lose: "ending_death",
+  });
+  s = combatAction(story, s, "defend", () => 0);
+  assert.match(s.combat.log[0], /The bandits deal \d+ damage\./);
+});
+
+test("every win scene mentions the loot the enemy drops", () => {
+  for (const [id, scene] of Object.entries(story.scenes)) {
+    for (const choice of scene.choices ?? []) {
+      if (!choice.combat) continue;
+      const enemy = story.enemies[choice.combat.enemy];
+      const winText = story.scenes[choice.combat.win].text.toLowerCase();
+      for (const itemId of enemy.loot ?? []) {
+        const name = story.items[itemId].name.toLowerCase();
+        assert.ok(winText.includes(name), `${id}: win text lacks "${name}"`);
+      }
+    }
+  }
 });
 
 test("the demon king keeps the original 200 health and 1-10 damage", () => {
@@ -179,8 +204,9 @@ function winRate(route, seed) {
   return wins / 500;
 }
 
-test("fighting everything usually beats the demon king", () => {
-  assert.ok(winRate(FIGHT_ALL, 1) >= 0.7);
+test("fighting everything usually, but not always, beats the demon king", () => {
+  const rate = winRate(FIGHT_ALL, 1);
+  assert.ok(rate >= 0.7 && rate <= 0.97, `win rate ${rate}`);
 });
 
 test("avoiding everything makes the demon king hard but possible", () => {

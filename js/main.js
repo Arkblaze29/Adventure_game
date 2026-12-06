@@ -12,7 +12,7 @@ import {
 } from "./engine.js";
 import { loadGame, saveGame, clearSave, getStorage } from "./save.js";
 import { render, bindKeys } from "./ui.js";
-import { createInputGate } from "./input.js";
+import { createInputGate, gateHandlers, focusPlan } from "./input.js";
 
 const root = document.getElementById("game");
 const storage = getStorage(window);
@@ -34,7 +34,7 @@ function commit(next, { keepBag = false, focus = null } = {}) {
   draw(view.bagOpen ? focus : null);
 }
 
-const handlers = {
+const moves = {
   onNewGame() {
     clearSave(storage);
     view.screen = "game";
@@ -75,16 +75,13 @@ const handlers = {
 
 // Every move goes through one gate, so a double-click or a held key can't
 // land a second move on the freshly drawn screen. Opening the bag isn't a move.
-const gate = createInputGate(250);
-for (const name of Object.keys(handlers)) {
-  if (name === "onToggleBag") continue;
-  const handler = handlers[name];
-  handlers[name] = (...args) => {
-    if (gate.tryPass()) handler(...args);
-    // Blocked: redraw to re-enable the buttons, keeping focus where it was.
-    else draw(lastFocus);
-  };
-}
+// A blocked move redraws to re-enable the buttons, keeping focus where it was.
+const handlers = gateHandlers(
+  moves,
+  createInputGate(250),
+  () => draw(lastFocus),
+  ["onToggleBag"],
+);
 
 // After a bag action, keep focus on the bag button so the next Enter doesn't
 // land on a story choice.
@@ -94,14 +91,19 @@ let lastFocus = null;
 function draw(focusSelector = null) {
   lastFocus = focusSelector;
   render(root, story, state, handlers, view);
-  const kept = focusSelector && root.querySelector(focusSelector);
-  if (kept) {
-    kept.focus({ preventScroll: true });
-    return;
-  }
-  const focusTarget = root.querySelector("button.choice:not(:disabled)");
-  if (focusTarget && document.activeElement === document.body)
-    focusTarget.focus({ preventScroll: true });
+  const requested = focusSelector && root.querySelector(focusSelector);
+  const plan = focusPlan(
+    focusSelector,
+    Boolean(requested),
+    document.activeElement === document.body,
+  );
+  const target =
+    plan === "requested"
+      ? requested
+      : plan === "first-choice"
+        ? root.querySelector("button.choice:not(:disabled)")
+        : null;
+  target?.focus({ preventScroll: true });
 }
 
 view.hasSave = loadGame(story, storage) !== null;

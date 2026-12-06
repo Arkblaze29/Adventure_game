@@ -1,5 +1,7 @@
 // Save and load. `storage` is anything shaped like localStorage.
 
+import { MAX_HEALTH } from "./engine.js";
+
 export const SAVE_KEY = "adventure-save-v1";
 
 // Returns the browser's localStorage, or an in-memory stand-in when the
@@ -41,6 +43,9 @@ export function deserialize(story, text) {
   if (!s.inventory || typeof s.inventory !== "object") return null;
   if (!s.equipped || !s.flags) return null;
   if (s.combat && !validCombat(story, s.combat)) return null;
+  // Saves from before level-ups stopped raising max health can hold more.
+  s.maxHealth = Math.min(s.maxHealth, MAX_HEALTH);
+  s.health = Math.min(s.health, s.maxHealth);
   return s;
 }
 

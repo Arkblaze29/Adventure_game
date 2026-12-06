@@ -2,11 +2,14 @@
 // ES modules don't load from file://, so the page needs to be served.
 
 import { createServer } from "node:http";
-import { readFile } from "node:fs/promises";
-import { extname, join, resolve, sep } from "node:path";
+import { readFile, realpath } from "node:fs/promises";
+import { realpathSync } from "node:fs";
+import { extname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const root = resolve(fileURLToPath(new URL(".", import.meta.url)));
+const root = realpathSync(
+  resolve(fileURLToPath(new URL(".", import.meta.url))),
+);
 const port = Number(process.env.PORT) || 8080;
 
 const types = {
@@ -28,6 +31,11 @@ createServer(async (req, res) => {
     res.writeHead(400).end("Bad request");
     return;
   }
+  // Never serve dotfiles or dot-folders such as .git or .claude.
+  if (path.split(/[\\/]/).some((part) => part.startsWith("."))) {
+    res.writeHead(404).end("Not found");
+    return;
+  }
   if (path.endsWith("/")) path += "index.html";
   const file = resolve(join(root, path));
   if (file !== root && !file.startsWith(root + sep)) {
@@ -35,7 +43,18 @@ createServer(async (req, res) => {
     return;
   }
   try {
-    const body = await readFile(file);
+    // Check the real path too: on Windows a short name such as GIT~1 opens
+    // .git without any segment of the request starting with a dot.
+    const real = await realpath(file);
+    if (
+      relative(root, real)
+        .split(sep)
+        .some((part) => part.startsWith("."))
+    ) {
+      res.writeHead(404).end("Not found");
+      return;
+    }
+    const body = await readFile(real);
     res.writeHead(200, {
       "Content-Type": types[extname(file)] ?? "application/octet-stream",
     });
