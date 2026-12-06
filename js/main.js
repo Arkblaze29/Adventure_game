@@ -81,15 +81,18 @@ for (const name of Object.keys(handlers)) {
   const handler = handlers[name];
   handlers[name] = (...args) => {
     if (gate.tryPass()) handler(...args);
-    else draw();
+    // Blocked: redraw to re-enable the buttons, keeping focus where it was.
+    else draw(lastFocus);
   };
 }
 
 // After a bag action, keep focus on the bag button so the next Enter doesn't
 // land on a story choice.
 const BAG_TOGGLE = ".bag-toggle";
+let lastFocus = null;
 
 function draw(focusSelector = null) {
+  lastFocus = focusSelector;
   render(root, story, state, handlers, view);
   const kept = focusSelector && root.querySelector(focusSelector);
   if (kept) {
