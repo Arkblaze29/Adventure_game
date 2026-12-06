@@ -1,0 +1,61 @@
+// Save and load. `storage` is anything shaped like localStorage.
+
+export const SAVE_KEY = "adventure-save-v1";
+
+export function serialize(state) {
+  return JSON.stringify(state);
+}
+
+// Returns null for anything that can't be resumed with the current story,
+// so an old or damaged save falls back to a new game instead of crashing.
+export function deserialize(story, text) {
+  let s;
+  try {
+    s = JSON.parse(text);
+  } catch {
+    return null;
+  }
+  if (!s || typeof s !== "object") return null;
+  if (!story.scenes[s.sceneId]) return null;
+  if (typeof s.health !== "number" || typeof s.maxHealth !== "number") {
+    return null;
+  }
+  if (typeof s.level !== "number") return null;
+  if (!s.inventory || typeof s.inventory !== "object") return null;
+  if (!s.equipped || !s.flags) return null;
+  if (s.combat && !validCombat(story, s.combat)) return null;
+  return s;
+}
+
+function validCombat(story, c) {
+  if (!story.enemies[c.enemyId]) return false;
+  if (typeof c.enemyHealth !== "number" || !Array.isArray(c.log)) return false;
+  if (!story.scenes[c.win] || !story.scenes[c.lose]) return false;
+  return c.flee == null || Boolean(story.scenes[c.flee]);
+}
+
+export function saveGame(storage, state) {
+  try {
+    storage.setItem(SAVE_KEY, serialize(state));
+  } catch {
+    // Storage full or blocked (private mode): keep playing without saving.
+  }
+}
+
+export function loadGame(story, storage) {
+  let text;
+  try {
+    text = storage.getItem(SAVE_KEY);
+  } catch {
+    return null;
+  }
+  return text == null ? null : deserialize(story, text);
+}
+
+export function clearSave(storage) {
+  try {
+    storage.removeItem(SAVE_KEY);
+  } catch {
+    // Nothing to clear.
+  }
+}

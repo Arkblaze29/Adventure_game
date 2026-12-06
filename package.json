@@ -1,16 +1,14 @@
 {
   "name": "adventure_game",
   "version": "1.0.0",
-  "description": "",
-  "main": "Adventure_game.js",
+  "description": "An illustrated, choice-based adventure game that runs in the browser.",
+  "main": "js/main.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "start": "node serve.js",
+    "test": "node --test test/*.test.js"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
-  "type": "commonjs",
-  "dependencies": {
-    "readline-sync": "^1.4.10"
-  }
+  "type": "module"
 }

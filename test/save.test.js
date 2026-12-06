@@ -1,0 +1,100 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { createState, startCombat, combatAction } from "../js/engine.js";
+import {
+  SAVE_KEY,
+  serialize,
+  deserialize,
+  saveGame,
+  loadGame,
+  clearSave,
+} from "../js/save.js";
+import { testStory as story } from "./fixtures.js";
+
+function fakeStorage() {
+  const m = new Map();
+  return {
+    getItem: (k) => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)),
+    removeItem: (k) => m.delete(k),
+  };
+}
+
+const midFight = () =>
+  combatAction(
+    story,
+    startCombat(story, createState(story), {
+      enemy: "rat",
+      win: "room",
+      lose: "dead",
+      flee: "start",
+    }),
+    "attack",
+    () => 0.5,
+  );
+
+test("the save key is versioned", () => {
+  assert.equal(SAVE_KEY, "adventure-save-v1");
+});
+
+test("a mid-combat state survives a round trip", () => {
+  const s = midFight();
+  assert.deepEqual(deserialize(story, serialize(s)), s);
+});
+
+test("broken JSON loads as null", () => {
+  assert.equal(deserialize(story, "{not json"), null);
+});
+
+test("an unknown scene loads as null", () => {
+  const text = serialize({ ...createState(story), sceneId: "gone" });
+  assert.equal(deserialize(story, text), null);
+});
+
+test("an unknown enemy loads as null", () => {
+  const s = midFight();
+  const text = serialize({ ...s, combat: { ...s.combat, enemyId: "dragon" } });
+  assert.equal(deserialize(story, text), null);
+});
+
+test("a fight whose win, lose or flee scene no longer exists loads as null", () => {
+  const s = midFight();
+  for (const key of ["win", "lose", "flee"]) {
+    const text = serialize({ ...s, combat: { ...s.combat, [key]: "renamed" } });
+    assert.equal(deserialize(story, text), null, key);
+  }
+});
+
+test("a fight with a broken log or enemy health loads as null", () => {
+  const s = midFight();
+  const badLog = serialize({ ...s, combat: { ...s.combat, log: "x" } });
+  const badHp = serialize({ ...s, combat: { ...s.combat, enemyHealth: "x" } });
+  assert.equal(deserialize(story, badLog), null);
+  assert.equal(deserialize(story, badHp), null);
+});
+
+test("a fight with no flee scene still loads", () => {
+  const s = midFight();
+  const text = serialize({ ...s, combat: { ...s.combat, flee: null } });
+  assert.notEqual(deserialize(story, text), null);
+});
+
+test("a non-number health loads as null", () => {
+  const text = serialize({ ...createState(story), health: "lots" });
+  assert.equal(deserialize(story, text), null);
+});
+
+test("saveGame then loadGame restores the state", () => {
+  const storage = fakeStorage();
+  const s = midFight();
+  saveGame(storage, s);
+  assert.deepEqual(loadGame(story, storage), s);
+});
+
+test("loadGame with nothing saved, or after clearSave, is null", () => {
+  const storage = fakeStorage();
+  assert.equal(loadGame(story, storage), null);
+  saveGame(storage, createState(story));
+  clearSave(storage);
+  assert.equal(loadGame(story, storage), null);
+});
