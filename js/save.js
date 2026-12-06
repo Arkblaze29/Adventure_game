@@ -43,6 +43,9 @@ export function deserialize(story, text) {
   if (s.health <= 0 && s.sceneId !== story.deathScene) return null;
   if (typeof s.level !== "number") return null;
   if (!s.inventory || typeof s.inventory !== "object") return null;
+  for (const [id, count] of Object.entries(s.inventory)) {
+    if (!story.items[id] || !Number.isInteger(count) || count < 1) return null;
+  }
   if (!s.equipped || !s.flags) return null;
   if (s.combat && !validCombat(story, s.combat)) return null;
   // Saves from before level-ups stopped raising max health can hold more.
@@ -53,7 +56,9 @@ export function deserialize(story, text) {
 
 function validCombat(story, c) {
   if (!story.enemies[c.enemyId]) return false;
-  if (typeof c.enemyHealth !== "number" || !Array.isArray(c.log)) return false;
+  const max = story.enemies[c.enemyId].health;
+  if (!Number.isInteger(c.enemyHealth) || c.enemyHealth < 1) return false;
+  if (c.enemyHealth > max || !Array.isArray(c.log)) return false;
   if (!story.scenes[c.win] || !story.scenes[c.lose]) return false;
   return c.flee == null || Boolean(story.scenes[c.flee]);
 }

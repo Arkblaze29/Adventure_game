@@ -3,16 +3,10 @@
 
 import { createServer } from "node:http";
 import { readFile, realpath } from "node:fs/promises";
-import { realpathSync } from "node:fs";
-import { join, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
-import { isServable, contentType } from "./serve-paths.js";
+import { join } from "node:path";
+import { isServable, contentType, gameRoot } from "./serve-paths.js";
 
-// .native expands Windows short names (ADVENT~1) the same way realpath()
-// below does, so the two paths can be compared.
-const root = realpathSync.native(
-  resolve(fileURLToPath(new URL(".", import.meta.url))),
-);
+const root = gameRoot(import.meta.url);
 const port = Number(process.env.PORT) || 8080;
 
 createServer(async (req, res) => {
@@ -29,11 +23,9 @@ createServer(async (req, res) => {
     return;
   }
   if (path.endsWith("/")) path += "index.html";
-  const file = resolve(join(root, path));
-  if (file !== root && !file.startsWith(root + sep)) {
-    res.writeHead(403).end("Forbidden");
-    return;
-  }
+  // ".." can't get this far (it starts with a dot), and isServable below
+  // rejects anything whose real path is outside the game folder.
+  const file = join(root, path);
   try {
     // Check the real path too: on Windows a short name such as GIT~1 opens
     // .git without any segment of the request starting with a dot.

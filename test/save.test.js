@@ -92,6 +92,30 @@ test("a fight with a broken log or enemy health loads as null", () => {
   assert.equal(deserialize(story, badHp), null);
 });
 
+test("a fight with enemy health out of range loads as null", () => {
+  const s = midFight();
+  const max = story.enemies[s.combat.enemyId].health;
+  for (const enemyHealth of [0, -20, max + 1, 2.5]) {
+    const text = serialize({ ...s, combat: { ...s.combat, enemyHealth } });
+    assert.equal(deserialize(story, text), null, `enemy health ${enemyHealth}`);
+  }
+});
+
+test("a bag with bad counts or unknown items loads as null", () => {
+  for (const inventory of [
+    { potion: 0 },
+    { potion: -1 },
+    { potion: "2" },
+    { potion: 1.5 },
+    { dragon_egg: 1 },
+  ]) {
+    const text = serialize({ ...createState(story), inventory });
+    assert.equal(deserialize(story, text), null, JSON.stringify(inventory));
+  }
+  const ok = serialize({ ...createState(story), inventory: { potion: 2 } });
+  assert.notEqual(deserialize(story, ok), null);
+});
+
 test("a fight with no flee scene still loads", () => {
   const s = midFight();
   const text = serialize({ ...s, combat: { ...s.combat, flee: null } });
